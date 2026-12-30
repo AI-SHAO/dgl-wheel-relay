@@ -1,0 +1,34 @@
+
+name: Download DGL GPU Wheel
+
+on:
+  workflow_dispatch:
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download DGL 2.4.0 CUDA 12.1 wheel
+        run: |
+          URL="https://data.dgl.ai/wheels/torch-2.4/cu121/dgl-2.4.0%2Bcu121-cp310-cp310-manylinux1_x86_64.whl"
+          FILE="dgl-2.4.0+cu121-cp310-cp310-manylinux1_x86_64.whl"
+
+          echo "开始下载 DGL GPU wheel..."
+          curl -fL --retry 3 --connect-timeout 30 "$URL" -o "$FILE"
+
+          echo "检查文件..."
+          ls -lh "$FILE"
+          python -c "import os; f='$FILE'; assert os.path.getsize(f)>1000000, '文件异常或下载不完整'; print('文件大小:', os.path.getsize(f), 'bytes')"
+
+          echo "检查 wheel 压缩包..."
+          python -m zipfile -t "$FILE"
+
+          sha256sum "$FILE"
+
+      - name: Upload DGL wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: dgl-2.4.0-cu121-cp310
+          path: dgl-2.4.0+cu121-cp310-cp310-manylinux1_x86_64.whl
+          if-no-files-found: error
+          retention-days: 7
